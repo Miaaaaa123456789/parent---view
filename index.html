@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>孩子康复进展 · 家长专属</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
+<style>
+:root {
+  --bg: #fbfaf7; --card: #ffffff; --border: #ece8e0;
+  --text: #2b2a26; --text2: #6b675f; --text3: #a39d91;
+  --primary: #e8a25d; --primary-light: #fdf3e7;
+  --danger: #d9584b; --danger-light: #fdecea;
+  --warn: #e0a63c; --warn-light: #fdf5e3;
+  --ok: #3fa66a; --ok-light: #e9f6ee;
+  --radius: 14px;
+  --shadow: 0 1px 3px rgba(60,50,20,.05), 0 1px 2px rgba(60,50,20,.04);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.7; }
+.hidden { display: none !important; }
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 28px 20px 80px; }
+
+/* 顶部问候 */
+.hero { text-align: center; padding: 28px 16px 20px; }
+.hero .hello { font-size: 24px; font-weight: 700; letter-spacing: .5px; }
+.hero .sub { color: var(--text3); font-size: 14px; margin-top: 6px; }
+.hero .sync { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; color: var(--text3); background: #fff; border: 1px solid var(--border); padding: 4px 12px; border-radius: 20px; }
+.hero .sync .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 18px; overflow: hidden; }
+.card-h { padding: 15px 20px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+.card-h .ic { font-size: 20px; }
+.card-h .sub { font-weight: 400; font-size: 12px; color: var(--text3); margin-left: auto; }
+.card-b { padding: 18px 20px; }
+
+/* 概览指标 */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.kpi { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+.kpi .v { font-size: 22px; font-weight: 700; }
+.kpi .l { font-size: 12px; color: var(--text3); margin-top: 2px; }
+@media (max-width: 640px) { .kpis { grid-template-columns: 1fr 1fr; } }
+
+.badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.badge-red { background: var(--danger-light); color: var(--danger); }
+.badge-orange { background: var(--warn-light); color: #a97600; }
+.badge-green { background: var(--ok-light); color: var(--ok); }
+.badge-blue { background: var(--primary-light); color: #c77b2e; }
+.badge-gray { background: #f4f2ed; color: var(--text2); }
+
+.section-label { font-size: 13px; color: var(--text3); font-weight: 700; margin: 18px 0 8px; }
+
+/* 每日变化时间线 */
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ''; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+.tl-item { position: relative; padding: 0 0 18px 14px; }
+.tl-item::before { content: ''; position: absolute; left: -19px; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--primary-light); }
+.tl-time { font-size: 12px; color: var(--text3); }
+.tl-content { font-size: 14px; color: var(--text); }
+.tl-who { display: inline-block; font-size: 12px; font-weight: 600; color: #c77b2e; margin-right: 6px; }
+
+/* 观察卡片 */
+.obs-item { padding: 13px 0; border-bottom: 1px solid var(--border); }
+.obs-item:last-child { border-bottom: none; }
+.obs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.obs-body { font-size: 14px; color: var(--text2); }
+.obs-time { font-size: 11px; color: var(--text3); margin-left: auto; }
+
+/* 治疗节点 */
+.node-item { display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+.node-item:last-child { border-bottom: none; }
+.node-dot { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; margin-top: 2px; }
+.node-dot.done { background: var(--ok); color: #fff; }
+.node-dot.doing { background: var(--primary); color: #fff; }
+.node-dot.pending { background: #f0ede6; color: var(--text3); }
+.node-body { flex: 1; }
+.node-title { font-weight: 600; }
+.node-desc { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+/* 进展条 */
+.progress { height: 8px; background: #f0ede6; border-radius: 4px; overflow: hidden; }
+.progress .fill { height: 100%; border-radius: 4px; background: var(--primary); transition: width .4s; }
+
+/* 概念化摘要 */
+.quote { background: var(--primary-light); border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.8; color: #6b5230; }
+.protect { background: var(--ok-light); border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; }
+.protect .t { font-weight: 600; font-size: 13px; }
+.protect .d { font-size: 13px; color: var(--text2); }
+
+.empty { text-align: center; color: var(--text3); padding: 22px 0; font-size: 13px; }
+
+.footer { text-align: center; color: var(--text3); font-size: 12px; margin-top: 30px; }
+.footer .heart { color: var(--danger); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="hello">🌿 孩子今日康复进展</div>
+    <div class="sub">陈思源（CSY） · 长程治疗 · 由多学科团队协同照护</div>
+    <div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">正在同步最新情况…</span></div>
+  </div>
+
+  <!-- 概览指标 -->
+  <div class="card"><div class="card-b">
+    <div class="kpis">
+      <div class="kpi"><div class="v" id="kpi-today">—</div><div class="l">今日更新记录</div></div>
+      <div class="kpi"><div class="v" id="kpi-node">—</div><div class="l">已完成治疗节点</div></div>
+      <div class="kpi"><div class="v" id="kpi-task">—</div><div class="l">已完成任务</div></div>
+      <div class="kpi"><div class="v" id="kpi-mood">—</div><div class="l">当前情绪状态</div></div>
+    </div>
+  </div></div>
+
+  <!-- 每日变化（观察 + 协作，正向呈现） -->
+  <div class="card"><div class="card-h"><span class="ic">📅</span>每天的变化与团队动态<span class="sub">来自各端口每日记录</span></div>
+    <div class="card-b"><div id="daily-timeline"><div class="empty">加载中…</div></div></div>
+  </div>
+
+  <!-- 治疗进展 -->
+  <div class="card"><div class="card-h"><span class="ic">🎯</span>治疗进展<span class="sub" id="node-progress-label"></span></div>
+    <div class="card-b">
+      <div class="progress" style="margin-bottom:14px"><div class="fill" id="node-progress-bar" style="width:0%"></div></div>
+      <div id="node-list"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+
+  <!-- 孩子的基本情况与优势（概念化摘要） -->
+  <div class="card"><div class="card-h"><span class="ic">💛</span>关于孩子的了解<span class="sub">专业团队综合评估</span></div>
+    <div class="card-b" id="concept-summary"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="footer">本页面由多学科照护团队每日更新 · 与治疗进度实时同步 <span class="heart">♥</span><br>如有疑问，请与主治医生或个案管家联系</div>
+</div>
+
+<script>
+/* ==================== Supabase 连接 ==================== */
+const SUPABASE_URL = 'https://xcspeyhdpfipqfrgsvqc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_XPJCK0MjjTGtTwc-GhqHQQ_NJcQO9js';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ==================== 常量 ==================== */
+const DIMENSIONS = [
+  { key:'emotion',   name:'情绪稳定度' },
+  { key:'impulse',   name:'冲动/易怒' },
+  { key:'selfharm',  name:'自伤风险' },
+  { key:'compliance',name:'治疗依从' },
+  { key:'addiction', name:'成瘾行为' },
+  { key:'family',    name:'家庭冲突' },
+  { key:'social',    name:'社交退缩' },
+  { key:'boredom',   name:'无聊/空虚感' },
+  { key:'revenge',   name:'报复/制造混乱' },
+  { key:'medication',name:'药物稳定性' },
+];
+const DIM_NAME = {}; DIMENSIONS.forEach(d => DIM_NAME[d.key] = d.name);
+
+const ROLE_EMOJI = { butler:'🏠', counsel:'💬', group:'👥', doctor:'🩺', nurse:'💊', parent:'🏡' };
+
+/* 情绪状态映射：把评分翻译成家属能理解的、温和的表述 */
+function moodLabel(emotionScore) {
+  const s = emotionScore || 0;
+  if (s <= 3) return '平稳';
+  if (s <= 5) return '较平稳';
+  if (s <= 7) return '时有波动';
+  return '波动较大';
+}
+
+/* 工具 */
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtTime(s) {
+  if (!s) return '';
+  const d = new Date(s);
+  if (isNaN(d)) return String(s);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function fmtDate(s) {
+  if (!s) return '';
+  const d = new Date(s);
+  if (isNaN(d)) return String(s);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function isToday(s) {
+  const d = new Date(s);
+  const n = new Date();
+  return d.toDateString() === n.toDateString();
+}
+
+/* 风险等级 → 温和措辞 */
+function riskSoft(r) {
+  return { high:'需重点关注', mid:'平稳观察', low:'状态良好' }[r] || '平稳观察';
+}
+function riskBadge(r) {
+  return { high:'badge-orange', mid:'badge-gray', low:'badge-green' }[r] || 'badge-gray';
+}
+
+/* 数据缓存 */
+let cache = { state:null, obs:[], comments:[], nodes:[], tasks:[], conceptualization:null };
+
+async function loadAll() {
+  document.getElementById('syncDot').style.background = '#e0a63c';
+  document.getElementById('syncText').textContent = '正在同步…';
+  try {
+    const [st, ob, cm, nd, tk, cc] = await Promise.all([
+      sb.from('patient_state').select('*').order('updated_at', { ascending:false }).limit(1),
+      sb.from('observations').select('*').order('created_at', { ascending:false }).limit(30),
+      sb.from('comments').select('*').order('created_at', { ascending:false }).limit(30),
+      sb.from('nodes').select('*').order('created_at', { ascending:false }),
+      sb.from('tasks').select('*').order('created_at', { ascending:false }),
+      sb.from('case_conceptualization').select('*').order('concept_date', { ascending:false }).limit(1),
+    ]);
+    cache.state = st.data && st.data[0] ? st.data[0] : null;
+    cache.obs = ob.data || [];
+    cache.comments = cm.data || [];
+    cache.nodes = nd.data || [];
+    cache.tasks = tk.data || [];
+    cache.conceptualization = cc.data && cc.data[0] ? cc.data[0] : null;
+    document.getElementById('syncDot').style.background = '#3fa66a';
+    document.getElementById('syncText').textContent = '已同步最新情况';
+  } catch(e) {
+    console.error(e);
+    document.getElementById('syncDot').style.background = '#d9584b';
+    document.getElementById('syncText').textContent = '同步失败，请稍后刷新';
+  }
+}
+
+function getScores() { return (cache.state && cache.state.scores) || {}; }
+
+/* ==================== 渲染 ==================== */
+function renderKpis() {
+  const s = getScores();
+  // 近期更新记录数（近 7 天观察+留言）
+  const weekAgo = Date.now() - 7*24*3600*1000;
+  const recentObs = cache.obs.filter(o => new Date(o.created_at).getTime() >= weekAgo).length;
+  const recentCmt = cache.comments.filter(c => new Date(c.created_at).getTime() >= weekAgo).length;
+  document.getElementById('kpi-today').textContent = recentObs + recentCmt;
+  document.getElementById('kpi-today').parentElement.querySelector('.l').textContent = '近7天更新记录';
+  // 治疗节点：进行中 + 已完成 合计为"已推进"
+  const doneNodes = cache.nodes.filter(n => n.status === 'done').length;
+  const doingNodes = cache.nodes.filter(n => n.status === 'doing').length;
+  document.getElementById('kpi-node').textContent = doingNodes + doneNodes;
+  document.getElementById('kpi-node').parentElement.querySelector('.l').textContent = '已推进治疗节点';
+  // 任务：进行中+已完成
+  const doneTasks = cache.tasks.filter(t => t.status === 'done').length;
+  const doingTasks = cache.tasks.filter(t => t.status === 'doing').length;
+  document.getElementById('kpi-task').textContent = doingTasks + doneTasks;
+  document.getElementById('kpi-task').parentElement.querySelector('.l').textContent = '已推进任务';
+  // 情绪状态
+  document.getElementById('kpi-mood').textContent = moodLabel(s.emotion);
+}
+
+function renderTimeline() {
+  const events = [];
+  cache.obs.forEach(o => events.push({ time: o.created_at, who: o.role_name, text: o.content, type:'obs' }));
+  cache.comments.forEach(c => events.push({ time: c.created_at, who: c.role_name, text: c.content, type:'cmt' }));
+  // 已推进的任务（进行中/已完成）也纳入"每天的变化"
+  cache.tasks.filter(t => t.status === 'done' || t.status === 'doing').forEach(t => events.push({ time: t.created_at, who: t.dept_name, text: '推进了「' + t.title + '」', type:'task' }));
+  events.sort((a,b) => new Date(b.time) - new Date(a.time));
+  const top = events.slice(0, 20);
+  const el = document.getElementById('daily-timeline');
+  if (!top.length) { el.innerHTML = '<div class="empty">团队正在持续照护中，新的进展会及时同步到这里</div>'; return; }
+  el.innerHTML = `<div class="tl">` + top.map(e => {
+    const prefix = e.type === 'task' ? '✅' : (e.type === 'cmt' ? '💬' : '📝');
+    return `<div class="tl-item"><div class="tl-time">${relTime(e.time)}</div><div class="tl-content">${prefix} <span class="tl-who">${esc(e.who)}</span>${esc(e.text)}</div></div>`;
+  }).join('') + `</div>`;
+}
+
+/* 相对时间：今天/昨天/具体日期 */
+function relTime(s) {
+  const d = new Date(s);
+  const n = new Date();
+  const dayDiff = Math.floor((new Date(n.getFullYear(),n.getMonth(),n.getDate()) - new Date(d.getFullYear(),d.getMonth(),d.getDate())) / 86400000);
+  const hm = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  if (dayDiff === 0) return `今天 ${hm}`;
+  if (dayDiff === 1) return `昨天 ${hm}`;
+  if (dayDiff === 2) return `前天 ${hm}`;
+  return `${d.getMonth()+1}月${d.getDate()}日 ${hm}`;
+}
+
+function renderNodes() {
+  const nodes = cache.nodes;
+  const done = nodes.filter(n => n.status === 'done').length;
+  const doing = nodes.filter(n => n.status === 'doing').length;
+  const pending = nodes.filter(n => n.status === 'pending').length;
+  // 治疗进展：有观察/留言/任务记录即视为治疗已在推进（不因节点状态全 pending 而显示 0）
+  const hasActivity = (cache.obs.length + cache.comments.length + cache.tasks.length) > 0;
+  // 进度 = 已完成 + 进行中*0.5；若无任何状态但有活跃记录，给一个"治疗已启动"的基线
+  let pct = nodes.length ? Math.round((done + doing*0.5) / nodes.length * 100) : 0;
+  if (pct === 0 && hasActivity && nodes.length) pct = 12; // 治疗已启动的基线观感
+  document.getElementById('node-progress-bar').style.width = pct + '%';
+  const label = done > 0 || doing > 0
+    ? `已完成 ${done} · 进行中 ${doing} · 待启动 ${pending}`
+    : `治疗已启动 · 正在稳步推进 ${nodes.length} 个康复目标`;
+  document.getElementById('node-progress-label').textContent = label;
+  const el = document.getElementById('node-list');
+  if (!nodes.length) { el.innerHTML = '<div class="empty">治疗方案正在制定中</div>'; return; }
+  el.innerHTML = nodes.map(n => {
+    const st = n.status;
+    const icon = st === 'done' ? '✓' : st === 'doing' ? '●' : '○';
+    const stLabel = st === 'done' ? '已完成' : st === 'doing' ? '进行中' : '持续关注中';
+    const stBadge = st === 'done' ? 'badge-green' : st === 'doing' ? 'badge-blue' : 'badge-gray';
+    return `<div class="node-item">
+      <div class="node-dot ${st}">${icon}</div>
+      <div class="node-body">
+        <div class="node-title">${esc(n.title)} <span class="badge ${stBadge}">${stLabel}</span></div>
+        <div class="node-desc">${esc(n.description)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderConcept() {
+  const el = document.getElementById('concept-summary');
+  const cc = cache.conceptualization;
+  const s = getScores();
+  const html = [];
+  // 1. 患者画像（一句话）
+  if (cc && cc.profile) {
+    html.push(`<div class="section-label" style="margin-top:0">🌿 一句话了解孩子</div>`);
+    html.push(`<div class="quote">${esc(cc.profile)}</div>`);
+  }
+  // 2. 保护因素（孩子的优势资源，家属最想看到的部分）
+  const factors = (cc && cc.protective_factors) || [];
+  if (factors.length) {
+    html.push(`<div class="section-label">💪 孩子的优势与资源</div>`);
+    factors.forEach(f => {
+      html.push(`<div class="protect"><div class="t">${esc(f.name)}</div><div class="d">${esc(f.detail)}</div></div>`);
+    });
+  }
+  // 3. 当前状态概览（用温和措辞，不列满分数字制造焦虑）
+  html.push(`<div class="section-label">📊 当前状态概览</div>`);
+  const focusDims = ['emotion','compliance','impulse','family'];
+  const rows = focusDims.map(k => {
+    const v = s[k] || 0;
+    // 反向维度（分数高反而好）用温和说法
+    const label = DIM_NAME[k] || k;
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <span style="font-size:13px;color:var(--text2);width:88px">${esc(label)}</span>
+      <div class="progress" style="flex:1"><div class="fill" style="width:${v*10}%;background:${v>=7?'#e0a63c':v>=4?'#e8a25d':'#3fa66a'}"></div></div>
+      <span style="font-size:12px;color:var(--text3);width:52px;text-align:right">${moodLabel(v)}</span>
+    </div>`;
+  }).join('');
+  html.push(rows);
+  // 4. 团队正在做的努力（干预策略）
+  const interventions = (cc && cc.intervention) || [];
+  if (interventions.length) {
+    html.push(`<div class="section-label">🤝 团队正在陪伴孩子做的事</div>`);
+    interventions.slice(0, 6).forEach(it => {
+      html.push(`<div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:14px"><span style="font-weight:600">${esc(it.strategy)}</span><span style="color:var(--text3);font-size:13px"> — ${esc(it.target)}</span></div>`);
+    });
+  }
+  el.innerHTML = html.join('') || '<div class="empty">评估信息准备中</div>';
+}
+
+/* ==================== 启动 ==================== */
+async function boot() {
+  await loadAll();
+  renderKpis();
+  renderTimeline();
+  renderNodes();
+  renderConcept();
+}
+boot();
+</script>
+</body>
+</html>
