@@ -97,7 +97,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI"
 <body>
 <div class="wrap">
   <div class="hero">
-    <div class="hello">🌿 孩子今日康复进展</div>
+    <div class="hello">🌿 孩子康复进展</div>
     <div class="sub">CSY · 长程治疗 · 由多学科团队协同照护</div>
     <div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">正在同步最新情况…</span></div>
   </div>
@@ -105,7 +105,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI"
   <!-- 概览指标 -->
   <div class="card"><div class="card-b">
     <div class="kpis">
-      <div class="kpi"><div class="v" id="kpi-today">—</div><div class="l">今日更新记录</div></div>
+      <div class="kpi"><div class="v" id="kpi-today">—</div><div class="l">近7天更新记录</div></div>
       <div class="kpi"><div class="v" id="kpi-node">—</div><div class="l">已完成治疗节点</div></div>
       <div class="kpi"><div class="v" id="kpi-task">—</div><div class="l">已完成任务</div></div>
       <div class="kpi"><div class="v" id="kpi-mood">—</div><div class="l">当前情绪状态</div></div>
@@ -260,16 +260,11 @@ function renderTimeline() {
   }).join('') + `</div>`;
 }
 
-/* 相对时间：今天/昨天/具体日期 */
+/* 时间显示：统一按具体日期+时间戳，不用相对表述 */
 function relTime(s) {
   const d = new Date(s);
-  const n = new Date();
-  const dayDiff = Math.floor((new Date(n.getFullYear(),n.getMonth(),n.getDate()) - new Date(d.getFullYear(),d.getMonth(),d.getDate())) / 86400000);
   const hm = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  if (dayDiff === 0) return `今天 ${hm}`;
-  if (dayDiff === 1) return `昨天 ${hm}`;
-  if (dayDiff === 2) return `前天 ${hm}`;
-  return `${d.getMonth()+1}月${d.getDate()}日 ${hm}`;
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${hm}`;
 }
 
 function renderNodes() {
